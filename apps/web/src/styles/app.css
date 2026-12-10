@@ -1,0 +1,275 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow-x: hidden;
+}
+
+.app { padding: 12px 16px; }
+.corner h1 { margin: 0; font-size: 1.1rem; letter-spacing: 0.2em; font-weight: 600; }
+.corner { position: fixed; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 1; }
+.corner > * { pointer-events: auto; }
+
+/* Desktop: P1 | board | P2, strip above the board. Board is sized by the viewport height
+   (so there's no vertical scroll) and by the width left over after the side panels. */
+.stage {
+  --side: 11rem; --gap: 1.25rem;
+  --board: min(calc(100dvh - 6rem), calc(100vw - 2 * var(--side) - 2 * var(--gap) - 2rem), 52rem);
+  display: grid; justify-content: center; column-gap: var(--gap); row-gap: 0.5rem;
+  grid-template-columns: var(--side) var(--board) var(--side);
+  grid-template-areas: '. strip .' 'p1 board p2';
+}
+.stage-strip { grid-area: strip; min-width: 0; }
+.stage-board { grid-area: board; min-width: 0; }
+.side.p2 { grid-area: p2; text-align: left; }
+.side.p1 { grid-area: p1; text-align: right; }
+.side { position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding-top: 1.4rem; }
+.side-label { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem; }
+.side.active .side-label { color: var(--text); font-weight: 600; }
+.declare { margin-bottom: 0.4rem; }
+.side-prompt { font-size: 0.85rem; line-height: 1.3; }
+.side-prompt, .side-msg { margin: 0; }
+.layer-slot { display: flex; }
+.layer-slot:empty, .side-msg:empty { display: none; }
+.side.p1 .layer-slot { justify-content: flex-end; }
+.layer-picks { display: flex; gap: 0.35rem; }
+.layer-pick {
+  font: inherit; cursor: pointer; background: transparent; color: var(--layer-color, var(--text));
+  border: 2px solid var(--layer-color, var(--text)); border-radius: 6px;
+}
+.layer-pick { width: 2rem; height: 2rem; font-size: 0.85rem; font-weight: 700; padding: 0; }
+.layer-pick:hover { background: var(--layer-color); color: var(--bg); }
+
+.confirm-pop {
+  position: absolute; z-index: 3; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 0.8rem; border-radius: 8px; white-space: nowrap;
+  background: var(--surface); color: var(--text); font-size: 0.85rem;
+  border: 2px solid var(--layer-color); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.confirm-pop-btns { display: flex; gap: 0.6rem; }
+.confirm-pop button {
+  width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; background: transparent; color: var(--text);
+  border: 2px solid var(--text-dim);
+}
+.confirm-pop button svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.confirm-pop .yes:hover, .confirm-pop .yes:active { background: var(--layer-color); border-color: var(--layer-color); color: var(--bg); }
+.confirm-pop .no:hover, .confirm-pop .no:active { border-color: var(--text); }
+.side:not(.active) .side-prompt { color: var(--text-dim); }
+
+/* Narrow windows: simple stacked fallback (proper mobile layout is phase 1i). */
+@media (max-width: 760px) {
+  .corner { position: static; margin-bottom: 8px; }
+  .stage {
+    --board: 100%;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 'strip strip' 'board board' 'p1 p2';
+  }
+  .side.p1, .side.p2 { text-align: center; padding-top: 0.5rem; }
+  .layer-slot, .side.p1 .layer-slot { justify-content: center; }
+}
+
+.corner-btn {
+  background: transparent; color: var(--text-dim);
+  border: 1px solid var(--grid-line); border-radius: 6px;
+  width: 2rem; height: 2rem; padding: 0; cursor: pointer;
+  display: grid; place-items: center;
+}
+.corner-btn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.corner-btn:hover { color: var(--text); }
+.corner-btn.on { color: var(--bg); background: var(--text); border-color: var(--text); }
+
+.board {
+  --lab: 1.4rem;
+  display: grid;
+  grid-template-columns: var(--lab) 1fr;
+  grid-template-rows: var(--lab) auto;
+  width: 100%;
+}
+.board-cols, .board-rows {
+  display: grid; color: var(--text-dim); font-size: 0.65rem;
+  align-items: center; justify-items: center; user-select: none;
+}
+.board-cols { grid-template-columns: repeat(11, 1fr); }
+.board-rows { grid-template-rows: repeat(11, 1fr); }
+
+.board-field {
+  position: relative; aspect-ratio: 1; container-type: inline-size;
+  display: grid; grid-template-columns: repeat(11, 1fr); grid-template-rows: repeat(11, 1fr);
+  border: solid var(--grid-line); border-width: 1px 0 0 1px; /* top + left; each cell adds its right + bottom */
+}
+.cell {
+  border: solid var(--grid-line); border-width: 0 1px 1px 0; padding: 0;
+  background: transparent; color: var(--text); font: inherit;
+  display: grid; place-items: center;
+  cursor: default; position: relative; isolation: isolate;
+}
+.can-place .cell:not(.filled) { cursor: pointer; }
+.glyph { width: 76%; height: 76%; fill: none; stroke: var(--mark-color, var(--text)); stroke-width: 9; stroke-linecap: round; }
+.glyph.ghost { opacity: 0; }
+.can-place .cell:not(.filled):hover .ghost { opacity: 0.3; }
+.cell:focus-visible { outline: 2px solid var(--text-dim); outline-offset: -2px; }
+
+.layer { --bw: 3px; position: absolute; pointer-events: none; }
+.layer.selectable { pointer-events: auto; cursor: pointer; }
+.layer.hot, .layer.mover { --bw: 5px; z-index: 1; }
+.layer.mover { z-index: 2; }
+/* Border drawn inside the layer, so outlines stay visible where layers share an edge. */
+.layer::before {
+  content: ''; position: absolute; inset: 0;
+  border: var(--bw) solid var(--layer-color); border-radius: 4px;
+}
+.layer.hot::before { filter: saturate(1.3) brightness(1.1); }
+.layer-arrow {
+  position: absolute; pointer-events: auto; padding: 0; cursor: pointer;
+  width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 1px solid var(--layer-color); background: var(--bg); color: var(--layer-color);
+}
+.layer-arrow:hover, .layer-arrow:focus-visible { background: var(--layer-color); color: var(--bg); }
+.arrow-turn { display: grid; }
+.layer-arrow svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.layer-arrow.up { top: 0.65rem; left: 50%; margin-left: -0.85rem; }
+.layer-arrow.down { bottom: 0.65rem; left: 50%; margin-left: -0.85rem; }
+.layer-arrow.left { left: 0.65rem; top: 50%; margin-top: -0.85rem; }
+.layer-arrow.right { right: 0.65rem; top: 50%; margin-top: -0.85rem; }
+.layer-tag {
+  /* Centred on a layer corner by an inline left/top + transform (see tagStyle in Board.tsx). */
+  position: absolute; z-index: 1;
+  width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--layer-color); color: var(--bg);
+  font-size: 0.85rem; font-weight: 700; line-height: 1;
+}
+/* Hard mode: turn and flip buttons in a 2x2 block at the layer's centre. */
+.layer-tools {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: grid; grid-template-columns: repeat(2, auto); gap: 0.3rem; pointer-events: none;
+}
+.layer-tools .layer-arrow { position: static; }
+.layer-tools .layer-arrow svg { width: 1.05rem; height: 1.05rem; stroke-width: 2; } /* finer Lucide detail needs a lighter stroke */
+
+.strip-wrap { position: relative; }
+.strip {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; gap: 4px; height: 2.8rem;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.strip::-webkit-scrollbar { display: none; }
+/* Spacer + gap = half the strip minus half a chip, so the first chip can sit in the centre. */
+.spacer { flex: 0 0 calc(50% - 1.5rem - 4px); }
+/* Same on the right: this area ends half a strip past the current chip's centre, so
+   the furthest you can scroll is exactly "current chip centred". Extra chips are clipped. */
+.after { flex: 0 0 calc(50% - 1.5rem - 4px); overflow: hidden; }
+.after-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; width: max-content; height: 100%; }
+.chip {
+  flex: 0 0 3rem; width: 3rem; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1px;
+  border: 1px solid var(--grid-line); border-radius: 5px;
+  font-size: 0.6rem; line-height: 1.2; white-space: nowrap;
+  user-select: none; pointer-events: none;
+}
+.chip.past { color: var(--text-dim); }
+.chip.next { color: var(--text-dim); opacity: 0.7; }
+.chip.now { color: var(--text); border-color: var(--text); background: var(--surface); }
+.chip-who { font-size: 0.55rem; color: var(--text-dim); }
+.chip.now .chip-who { color: var(--text); }
+.chip-what { font-weight: 600; }
+/* Pick / Move tiles: dashed and tinted, so the layer-move beats stand out in the cadence of marks. */
+.chip.layer-step { border-style: dashed; background: var(--surface); }
+.chip.layer-step .chip-what { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.55rem; }
+.chip.layer-step.now { border-style: dashed; }
+
+.strip-return {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  width: 1.6rem; height: 1.6rem; border-radius: 50%; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--text-dim); background: var(--surface); color: var(--text);
+  cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.15s;
+}
+.strip-return.show { opacity: 1; pointer-events: auto; transition: opacity 0.8s ease-in; }
+.strip-return svg { width: 0.9rem; height: 0.9rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+
+/* ---- 1g: declare, strikes, messages, end states ---- */
+/* Shared by View Cube and Declare victory: same size, same text, same two states.
+   Enabled: full-strength text, a clear outline and a soft fill (works in both themes).
+   Disabled: faded text and a faint dashed outline, no fill. */
+.cmd-btn {
+  width: 100%; height: 2.4rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+  padding: 0 0.7rem; font: inherit; font-size: 0.85rem; font-weight: 500; text-align: left;
+  background: var(--surface); color: var(--text); cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--text) 45%, transparent); border-radius: 8px;
+}
+.cmd-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 12%, var(--surface)); border-color: var(--text); }
+.cmd-btn:disabled { cursor: default; background: transparent; color: var(--text-dim); opacity: 0.55; border-style: dashed; border-color: var(--grid-line); }
+.cmd-left { color: var(--text-dim); font-size: 0.7rem; font-weight: 400; white-space: nowrap; }
+
+/* Fixed-height slots: appearing text never moves the neighbours. */
+.side-msg { font-size: 0.8rem; line-height: 1.2; color: var(--strike); }
+
+/* Win: the winning line reads in reverse (solid, dark on light); every other mark dims. */
+/* Dim the mark only: dimming the whole cell would also fade its right/bottom grid lines. */
+.board-field.ended .cell.filled .glyph { opacity: 0.25; }
+/* Highlights are rounded tiles inset in the cell, so they never touch a layer outline or its corners. */
+.cell.win::before, .cell.old::before {
+  content: ''; position: absolute; inset: 6px; z-index: -1; border-radius: 6px;
+}
+.cell.win { --mark-color: var(--bg); }
+.cell.win::before { background: var(--text); }
+.board-field.ended .cell.filled.win .glyph { opacity: 1; }
+/* Old (expired) line: soft tint only. */
+.cell.old::before { background: color-mix(in srgb, var(--text) 16%, transparent); }
+
+/* Game over: compact banner replaces the controls under the player label. */
+.side-end {
+  display: flex; align-items: center; justify-content: center; padding: 0.9rem 0.5rem;
+  font-size: 1.1rem; font-weight: 800; letter-spacing: 0.1em; white-space: nowrap;
+  border-radius: 8px; background: var(--bg); color: var(--text); border: 2px solid var(--text);
+}
+.side-end.win { background: var(--text); color: var(--bg); }
+.side-end.loss { color: var(--text-dim); border-color: var(--grid-line); }
+
+
+/* ---- 1h: header buttons, cube button, modals, cube view ---- */
+.corner-actions { display: flex; gap: 0.5rem; }
+
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+.modal {
+  display: flex; flex-direction: column; max-width: min(32rem, 100%); max-height: 100%;
+  background: var(--bg); color: var(--text); border: 1px solid var(--grid-line); border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem 0.4rem; }
+.modal-head h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.modal-x {
+  width: 2rem; height: 2rem; padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: transparent; color: var(--text-dim); border: none; border-radius: 50%;
+}
+.modal-x:hover { color: var(--text); background: var(--surface); }
+.modal-x svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.modal-body { padding: 0.2rem 1rem 1rem; overflow-y: auto; font-size: 0.9rem; line-height: 1.45; }
+.modal-body p { margin: 0 0 0.8rem; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.modal-btn {
+  font: inherit; font-size: 0.85rem; padding: 0.45rem 1rem; cursor: pointer;
+  background: transparent; color: var(--text); border: 1px solid var(--grid-line); border-radius: 8px;
+}
+.modal-btn:hover { background: var(--surface); }
+.modal-btn.primary { background: color-mix(in srgb, var(--text) 12%, transparent); border-color: transparent; }
+.rules h3 { margin: 1rem 0 0.3rem; font-size: 0.9rem; }
+.rules ul { margin: 0 0 0.8rem; padding-left: 1.2rem; }
+
+.cube { display: block; width: auto; height: min(72dvh, 36rem); max-width: 100%; margin: 0 auto; }
+.cube-plane { fill: color-mix(in srgb, var(--layer-color) 8%, transparent); }
+.cube-outline { fill: none; stroke: var(--layer-color); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.cube-cell rect { fill: none; stroke: var(--grid-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cube-cell path, .cube-cell circle { fill: none; stroke: var(--text); stroke-width: 0.1; stroke-linecap: round; }
+.cube-tag { fill: var(--bg); font-size: 11px; font-weight: 700; }

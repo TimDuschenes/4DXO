@@ -1,0 +1,15 @@
+{
+  "name": "4dxo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "npm test -w @4dxo/engine",
+    "typecheck": "npm run typecheck -w @4dxo/engine"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

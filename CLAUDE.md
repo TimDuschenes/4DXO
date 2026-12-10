@@ -12,4 +12,4 @@ Two-player 4D noughts and crosses on an 11×11 grid with four sliding 4×4 layer
 TypeScript, Vite + React, Vitest. Plain CSS variables. Static build for GitHub Pages. npm workspaces: `packages/engine` (pure TS rules engine, no DOM) and `apps/web`. Details in [docs/architecture.md](docs/architecture.md).
 
 ## Docs policy
-Rules spec is `docs/rules.md` (source of truth). Rule change: spec, then test, then code, then `content/rules.md`. Log decisions in `docs/decisions.md`.
+Known issues: `docs/bugs.md`. Rules spec is `docs/rules.md` (source of truth). Rule change: spec, then test, then code, then `content/rules.md`. Log decisions in `docs/decisions.md`.
