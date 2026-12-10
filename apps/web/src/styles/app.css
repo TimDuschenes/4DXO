@@ -18,6 +18,7 @@ body {
   --side: 11rem; --gap: 1.25rem;
   --board: min(calc(100dvh - 6rem), calc(100vw - 2 * var(--side) - 2 * var(--gap) - 2rem), 52rem);
   display: grid; justify-content: center; column-gap: var(--gap); row-gap: 0.5rem;
+  --cell: calc(var(--board) / 11); /* one board cell; side-panel marks match it */
   grid-template-columns: var(--side) var(--board) var(--side);
   grid-template-areas: '. strip .' 'p1 board p2';
 }
@@ -27,7 +28,7 @@ body {
 .side.p1 { grid-area: p1; text-align: right; }
 .side { position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding-top: 1.4rem; }
 .side-label { --mark-color: currentColor; line-height: 0; color: var(--text-dim); margin-bottom: 0.4rem; }
-.side-label .glyph { width: calc(var(--board) / 11 * 0.76); height: calc(var(--board) / 11 * 0.76); }
+.side-label .glyph { width: calc(var(--cell) * 0.76); height: calc(var(--cell) * 0.76); }
 .side.active .side-label { color: var(--text); font-weight: 600; }
 .declare { margin-bottom: 0.4rem; }
 .side-prompt { font-size: 0.85rem; line-height: 1.3; }
@@ -66,6 +67,7 @@ body {
   .corner { position: static; margin-bottom: 8px; }
   .stage {
     --board: 100%;
+    --cell: calc((100vw - 32px) / 11); /* --board is a percentage here, which can't size an svg; use the viewport (app padding is 16px a side) */
     grid-template-columns: 1fr 1fr;
     grid-template-areas: 'strip strip' 'board board' 'p1 p2';
   }
@@ -278,13 +280,17 @@ body {
 .cube-cell path, .cube-cell circle { fill: none; stroke: var(--text); stroke-width: 0.1; stroke-linecap: round; }
 .cube-tag { fill: var(--bg); font-size: 11px; font-weight: 700; }
 
-/* Mobile (touch or narrow): move arrows sit centred on the layer's edges; smaller tags; tighter win tiles. */
+/* Move arrows centred on the layer's edges; hard-mode tools on the inner grid intersections (25% / 75%). */
+.layer-arrow.up, .layer-arrow.down, .layer-arrow.left, .layer-arrow.right { margin: 0; transform: translate(-50%, -50%); }
+.layer-arrow.up { top: 0; left: 50%; }
+.layer-arrow.down { top: 100%; bottom: auto; left: 50%; }
+.layer-arrow.left { left: 0; top: 50%; right: auto; }
+.layer-arrow.right { left: 100%; top: 50%; right: auto; }
+.layer-tools { inset: 0; transform: none; gap: 0; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.layer-tools .layer-arrow { place-self: center; }
+
+/* Mobile (touch or narrow): smaller tags; tighter win tiles. */
 @media (hover: none), (max-width: 760px) {
-  .layer-arrow.up, .layer-arrow.down, .layer-arrow.left, .layer-arrow.right { margin: 0; transform: translate(-50%, -50%); }
-  .layer-arrow.up { top: 0; left: 50%; }
-  .layer-arrow.down { top: 100%; bottom: auto; left: 50%; }
-  .layer-arrow.left { left: 0; top: 50%; right: auto; }
-  .layer-arrow.right { left: 100%; top: 50%; right: auto; }
   .layer-tag { width: 1.1rem; height: 1.1rem; font-size: 0.65rem; }
   .cell.win::before, .cell.old::before { inset: 3px; border-radius: 2px; }
 }
