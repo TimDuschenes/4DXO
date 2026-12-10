@@ -22,7 +22,7 @@ function Chip({ actor, kind, at, state }: { actor: Player; kind: StepKind; at?: 
       aria-current={state === 'now' ? 'step' : undefined}
       data-now={state === 'now' ? '' : undefined}
     >
-      <span className="chip-who">P{actor} ({markOf(actor)})</span>
+      <span className="chip-who">{markOf(actor)}</span>
       <span className="chip-what">{what}</span>
     </li>
   );

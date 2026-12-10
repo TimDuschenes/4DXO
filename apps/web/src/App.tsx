@@ -138,10 +138,9 @@ export function App() {
 
   const prompt = !live
     ? 'Game over'
-    : step.kind === 'place' ? 'Place a mark'
-    : step.kind === 'choose' ? 'Choose a layer'
-    : `Move layer ${(game.chosen ?? 0) + 1}`;
-  const waiting = live ? `Waiting for player ${actor}` : '';
+    : step.kind === 'place' ? `${markOf(actor)} to place a mark`
+    : step.kind === 'choose' ? `${markOf(actor)} to choose a layer`
+    : `${markOf(actor)} to move layer ${(game.chosen ?? 0) + 1}`;
 
   const choose = (layer: number) => {
     if (!choosing) return;
@@ -201,7 +200,6 @@ export function App() {
       mark={markOf(p)}
       active={actor === p}
       prompt={prompt}
-      waiting={waiting}
       layerPick={choosing && actor === p ? { onHover: setHovered, onPick: choose } : undefined}
       canDeclare={live && !game.locked[p]}
       declareLeft={MAX_STRIKES - game.strikes[p]}

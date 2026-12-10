@@ -1,4 +1,5 @@
 import type { Mark, Player } from '@4dxo/engine';
+import { MarkGlyph } from './MarkGlyph';
 import { DeclareButton } from './DeclareButton';
 
 export interface LayerPick {
@@ -14,8 +15,6 @@ interface Props {
   mark: Mark;
   active: boolean;
   prompt: string;
-  /** Shown on the side that isn't acting, e.g. "Waiting for player 2"; empty when the game is over. */
-  waiting: string;
   /** Present only on the chooser's side during a layer choice. */
   layerPick?: LayerPick;
   canDeclare: boolean;
@@ -36,11 +35,11 @@ interface Props {
  * One player's compact block: label, View Cube, Declare victory, message and prompt,
  * then the layer picker (when in use). On game over a compact banner replaces everything below the label.
  */
-export function SidePanel({ player, mark, active, prompt, waiting, layerPick, canDeclare, declareLeft, onDeclare, message, cubeLeft, canCube, onCube, end }: Props) {
+export function SidePanel({ player, mark, active, prompt, layerPick, canDeclare, declareLeft, onDeclare, message, cubeLeft, canCube, onCube, end }: Props) {
   return (
     <aside className={`side p${player}${active ? ' active' : ''}`} aria-label={`Player ${player}`}>
       <div className="side-label">
-        Player {player} ({mark})
+        <MarkGlyph mark={mark} />
       </div>
       {end ? (
         <div className={`side-end ${end.label.toLowerCase()}`} aria-live="assertive">
@@ -57,7 +56,7 @@ export function SidePanel({ player, mark, active, prompt, waiting, layerPick, ca
             {message}
           </div>
           <div className="side-prompt" aria-live="polite">
-            {active ? prompt : waiting}
+            {active ? prompt : ''}
           </div>
           <div className="layer-slot">
             {layerPick && (
