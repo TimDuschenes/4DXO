@@ -302,3 +302,11 @@ html[data-modals], html[data-modals] body { overflow: hidden; overscroll-behavio
   .layer-tag { width: 1.1rem; height: 1.1rem; font-size: 0.65rem; }
   .cell.win::before, .cell.old::before { inset: 3px; border-radius: 2px; }
 }
+
+/* Simple pages (Home, About, 404) */
+.page { max-width: 36rem; margin: 0 auto; padding: 16px; }
+.page-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.page-logo { font-size: 1.1rem; letter-spacing: 0.2em; font-weight: 600; color: var(--text); text-decoration: none; }
+.page-links { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.page-btn { display: inline-block; padding: 0.6rem 1rem; border: 1px solid var(--text); border-radius: 6px; color: var(--text); text-decoration: none; margin-top: 0.5rem; }
+@media (hover: hover) { .page-btn:hover { background: var(--text); color: var(--bg); } }
