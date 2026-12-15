@@ -3,7 +3,7 @@
 ## Project phases
 1. **Phase 1** – local two-player, in-browser, static hosting.
 2. **Phase 2** – two remote players, join code, names, cheap secure hosting, possibly expandable grid.
-3. **Phase 3** – lobby / matchmaking.
+3. **Phase 3** – lobby / matchmaking, play vs computer.
 
 ## Phase 1 sub-phases
 Each sub-phase is done only when its acceptance test passes.
@@ -23,6 +23,8 @@ Each sub-phase is done only when its acceptance test passes.
 | 1i | **Mobile layout & polish** – phone-on-table layout exploration, GitHub Pages deploy (steps 1–2 of [deploy.md](deploy.md): personal repo, default `github.io` URL) | Manual: two people playtest on a real phone; Pages URL loads and a full game completes |
 
 1a–1c need no browser and can be built and tested first, which keeps the rules honest before any UI exists.
+
+
 
 ## Phase 2 plan (MVP: online play)
 Backend: Supabase free tier (anonymous auth, Postgres, realtime). Decisions in [decisions.md](decisions.md) (2026-12-08); original thoughts in [archive/phase2-initial-thoughts.md](archive/phase2-initial-thoughts.md). Start after 1i's `github.io` deploy; the phone-layout pass can follow, since Phase 2 reshapes the screens.
