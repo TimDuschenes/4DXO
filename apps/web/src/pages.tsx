@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import about from '../../../content/about.md?raw';
+import { renderMarkdown } from './markdown';
 import { Link } from './router';
 import { ThemeToggle } from './components/ThemeToggle';
 
@@ -29,8 +31,8 @@ export function Home() {
 
 export function About() {
   return (
-    <Page title="About">
-      <p>4DXO is two-player 4D noughts and crosses on an 11×11 grid with four sliding 4×4 layers.</p>
+    <Page title="About this game">
+      <div className="rules">{renderMarkdown(about)}</div>
       <Link to="/" className="page-btn">Back to Home</Link>
     </Page>
   );

@@ -48,4 +48,7 @@ Each step is done when its acceptance test passes. 2b is Vitest (Claude runs it)
 **Risks to watch**
 - Free Supabase projects pause after about a week without activity. Fine for regular play, but the first visit after a break may be slow.
 - A lost browser identity means lost games (accepted).
+
+**To do in 2g (About page):** the About page currently shows `content/about.md` (placeholder text from 2a). Review and finalise it, and add the privacy section (see below). `robots.txt` and the `noindex` meta tag already block search engines; reconsider if the game should ever be discoverable.
+- Privacy section: what's stored once Supabase exists (screen name, anonymous ID, game moves), no analytics or ads, and how to ask for data to be deleted (hello@4DXO.com). Needs the user's wording.
 - Realtime reconnects after a phone sleeps: 2f should refetch on tab focus.
