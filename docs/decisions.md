@@ -46,6 +46,7 @@
 | 2026-12-08 | Cleanup of finished/abandoned games after 30 days is wanted but deferred past MVP | Interview. Data is tiny; low urgency |
 | 2026-12-08 | MVP excludes: W-L record, "opponent away" marker, 7-game cap and "see more", notifications, cleanup job | Interview. Keep MVP small |
 | 2026-12-08 | Game codes: four hyphenated words from an off-the-shelf word-ID library (candidate: `human-id`; verify word list and licence before adopting), not a hand-built list; stored in a unique-key column with retry on collision; URL is 4DXO.com/[code]. Lives in the web app, not the engine | Original brief wanted four distinct words. Library words come from different word types, so they are distinct and read well aloud. Random so codes can't be guessed |
+| 2026-12-15 | Game codes use `human-id` (MIT; 200 adjectives, 300 nouns, 250 verbs, all a–z): two adjectives + noun + verb, ~3 billion codes, lists skimmed for offensive words (none) | 2b. Collisions handled by retrying on a unique-key error (`createWithUniqueCode`) |
 
 ## Open questions
 None.

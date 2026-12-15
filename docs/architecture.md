@@ -31,6 +31,7 @@ npm workspaces; the web app imports `@4dxo/engine`.
 - `geometry.ts` – cube↔grid mapping, the 76 lines
 - `game.ts` – `newGame()`, `reduce()`, step schedule (`place | choose | move`), per-player claims, strikes and results
 - `geometry.ts` also holds layer orientation (Hard mode): `LayerPos.orient` is an optional 2×2 matrix, absent = upright. `cubeToGrid` reads through it; `transformLayer` composes a turn or flip on top. `GameState.hard` and the `setHard` action gate the four transform moves (`rotcw`, `rotccw`, `flipx`, `flipy`).
+- `game.ts` also holds `cubeUses` in state (`cube` action, `CUBE_USES`), and `replay(actions)` to rebuild a game from its action log. State and actions are plain JSON.
 - `win.ts` – line completion, "includes mark", "newly formed" comparisons
 
 ## Docs policy

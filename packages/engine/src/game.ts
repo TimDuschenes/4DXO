@@ -3,6 +3,8 @@ import { completeLines, emptyBoard, winningLinesAfterMark, winningLinesAfterMove
 import type { Board, GridCell, LayerMove, Layers, Line, Mark, Player } from './types';
 
 export const MAX_STRIKES = 3;
+/** Cube-view uses per player per game. */
+export const CUBE_USES = 3;
 
 export type StepKind = 'place' | 'choose' | 'move';
 export interface Step {
@@ -56,6 +58,8 @@ export interface GameState {
   /** Layer chosen in the current choose/move pair. */
   chosen: number | null;
   strikes: Record<Player, number>;
+  /** Cube-view uses left per player. */
+  cubeUses: Record<Player, number>;
   claims: Record<Player, Claim | null>;
   /** Declare is inactive after a strike or expired win, until that player's next play. */
   locked: Record<Player, boolean>;
@@ -69,6 +73,7 @@ export type Action =
   | { type: 'choose'; player: Player; layer: number }
   | { type: 'move'; player: Player; dir: LayerMove }
   | { type: 'declare'; player: Player }
+  | { type: 'cube'; player: Player }
   | { type: 'setHard'; hard: boolean }
   | { type: 'restart' };
 
@@ -81,6 +86,7 @@ export type Reject =
   | 'bad-layer'
   | 'blocked'
   | 'not-hard'
+  | 'no-cube-uses'
   | 'locked';
 
 export type Outcome = { ok: true; state: GameState } | { ok: false; reason: Reject };
@@ -93,6 +99,7 @@ export function newGame(hard = false): GameState {
     step: 0,
     chosen: null,
     strikes: { 1: 0, 2: 0 },
+    cubeUses: { 1: CUBE_USES, 2: CUBE_USES },
     claims: { 1: null, 2: null },
     locked: { 1: false, 2: false },
     expired: null,
@@ -144,6 +151,13 @@ export function reduce(s: GameState, a: Action): Outcome {
   if (a.type === 'declare') return declare(s, a.player);
   if (s.result) return no('game-over');
 
+  // Cube view: spends a use on the player's own turn, whatever the step. Does not advance the game.
+  if (a.type === 'cube') {
+    if (a.player !== currentStep(s).actor) return no('wrong-player');
+    if (s.cubeUses[a.player] <= 0) return no('no-cube-uses');
+    return ok({ ...s, cubeUses: { ...s.cubeUses, [a.player]: s.cubeUses[a.player] - 1 } });
+  }
+
   const step = currentStep(s);
   if (a.type !== step.kind) return no('wrong-step');
   if (a.player !== step.actor) return no('wrong-player');
@@ -183,4 +197,18 @@ export function reduce(s: GameState, a: Action): Outcome {
   }
   const claim: Claim = { kind: 'move', before: s.layers };
   return ok(played({ ...s, layers, chosen: null, claims: { ...s.claims, [other(p)]: claim } }, claim));
+}
+
+/**
+ * Rebuild a game from its action log. Stops at the first rejected action and reports its index,
+ * so a stored log that no longer replays is detectable. Both state and log are plain JSON.
+ */
+export function replay(actions: readonly Action[], hard = false): { state: GameState; failedAt: number | null } {
+  let state = newGame(hard);
+  for (let i = 0; i < actions.length; i++) {
+    const out = reduce(state, actions[i]!);
+    if (!out.ok) return { state, failedAt: i };
+    state = out.state;
+  }
+  return { state, failedAt: null };
 }

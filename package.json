@@ -6,8 +6,8 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "npm test -w @4dxo/engine",
-    "typecheck": "npm run typecheck -w @4dxo/engine"
+    "test": "npm test -w @4dxo/engine && npm test -w @4dxo/web",
+    "typecheck": "npm run typecheck -w @4dxo/engine && npm run typecheck -w @4dxo/web"
   },
   "engines": {
     "node": ">=26"

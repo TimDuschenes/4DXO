@@ -1,3 +1,4 @@
+import { isGameCode } from './gameCode';
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 
 export type Route =
@@ -7,16 +8,13 @@ export type Route =
   | { name: 'game'; code: string }
   | { name: 'notfound' };
 
-/** Four lowercase words joined by hyphens, e.g. `brave-red-fox-lamp`. */
-const GAME_CODE = /^[a-z]+(-[a-z]+){3}$/;
-
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/+$/, '').toLowerCase();
   if (path === '') return { name: 'home' };
   if (path === '/local') return { name: 'local' };
   if (path === '/about') return { name: 'about' };
   const code = path.slice(1);
-  if (GAME_CODE.test(code)) return { name: 'game', code };
+  if (isGameCode(code)) return { name: 'game', code };
   return { name: 'notfound' };
 }
 

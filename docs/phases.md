@@ -35,8 +35,8 @@ Each step is done when its acceptance test passes. 2b is Vitest (Claude runs it)
 
 | # | Step | Acceptance test |
 |---|------|-----------------|
-| 2a 🚧 | **Domain and routes** – 4DXO.com on the existing Pages deploy ([deploy.md](deploy.md) steps 3–4: DNS, `CNAME`, Vite `base` `/`, HTTPS, `404.html` fallback so `/[code]` paths load), simple router: Home, Game, About, local game, 404 | Manual: `https://4DXO.com` loads with HTTPS; each route loads on a fresh visit and on refresh; unknown URL shows 404 with a back-to-Home button; local game still plays as before |
-| 2b | **Engine and game codes** – `cubeUses` moved into `GameState`; state and action log serialise to JSON and round-trip; game-code helper in the web app wraps a word-ID library (e.g. `human-id`, check word list and licence first) with retry on unique-key collision | Unit tests: a state round-trips through JSON and keeps playing; existing tests pass; a code is four hyphenated words; a simulated collision triggers a retry with a new code |
+| 2a ✅ | **Domain and routes** – 4DXO.com on the existing Pages deploy ([deploy.md](deploy.md) steps 3–4: DNS, `CNAME`, Vite `base` `/`, HTTPS, `404.html` fallback so `/[code]` paths load), simple router: Home, Game, About, local game, 404 | Manual: `https://4DXO.com` loads with HTTPS; each route loads on a fresh visit and on refresh; unknown URL shows 404 with a back-to-Home button; local game still plays as before |
+| 2b 🚧 | **Engine and game codes** – `cubeUses` moved into `GameState`; state and action log serialise to JSON and round-trip; game-code helper in the web app wraps a word-ID library (e.g. `human-id`, check word list and licence first) with retry on unique-key collision | Unit tests: a state round-trips through JSON and keeps playing; existing tests pass; a code is four hyphenated words; a simulated collision triggers a retry with a new code |
 | 2c | **Supabase setup** – project, anonymous auth, tables (`players`, `games`), row-level security, finished-game seen flags | Manual (dashboard SQL editor): a player can read and write only their own games; only the player to move can write; a write with a stale step number fails; only the creator can cancel; non-players cannot read a full game's moves |
 | 2d | **Screen name** – prompt on first visit (blocking), edit from Home, stored on the player record | Manual: new browser asks for a name before anything else; name persists on reload; rename shows on an existing game |
 | 2e | **Create and join** – New game modal (local or online, regular or hard), code + copy button, Awaiting player 2 screen with cancel, join via link, full / cancelled / 404 screens | Manual: create in one browser, join in another; creator sees the join live; cancel removes the game and a late joiner sees "cancelled"; a third browser sees "game is full"; a nameless joiner must enter a name first |
@@ -48,7 +48,10 @@ Each step is done when its acceptance test passes. 2b is Vitest (Claude runs it)
 **Risks to watch**
 - Free Supabase projects pause after about a week without activity. Fine for regular play, but the first visit after a break may be slow.
 - A lost browser identity means lost games (accepted).
-
-**To do in 2g (About page):** the About page currently shows `content/about.md` (placeholder text from 2a). Review and finalise it, and add the privacy section (see below). `robots.txt` and the `noindex` meta tag already block search engines; reconsider if the game should ever be discoverable.
-- Privacy section: what's stored once Supabase exists (screen name, anonymous ID, game moves), no analytics or ads, and how to ask for data to be deleted (hello@4DXO.com). Needs the user's wording.
 - Realtime reconnects after a phone sleeps: 2f should refetch on tab focus.
+
+**To do in 2g/2h (content and polish):**
+- **About page (2g):** `content/about.md` is the text from 2a. Review and finalise it. `robots.txt` and the `noindex` meta tag block search engines; reconsider if the game should ever be discoverable.
+- **Privacy section (2g):** what's stored once Supabase exists (screen name, anonymous ID, game moves), no analytics or ads, and how to ask for data to be deleted (hello@4DXO.com). Needs the user's wording.
+- **404 page design (2g or 2h):** the 404 is a plain placeholder from 2a. Design it properly.
+- **Create the hello@4DXO.com mailbox or forwarding address** before the About page goes public with it (by 2g).

@@ -31,6 +31,7 @@ type UiAction =
   | { type: 'choose'; layer: number }
   | { type: 'move'; dir: LayerMove }
   | { type: 'setHard'; hard: boolean }
+  | { type: 'cube'; player: Player }
   | { type: 'declare'; player: Player; at: number }
   | { type: 'clearNotice'; id: number }
   | { type: 'restart' };
@@ -45,6 +46,10 @@ function uiReduce(s: UiState, a: UiAction): UiState {
   if (a.type === 'restart') return { game: newGame(s.game.hard), history: [], notice: null };
   if (a.type === 'setHard') {
     const out = reduce(s.game, { type: 'setHard', hard: a.hard });
+    return out.ok ? { ...s, game: out.state } : s;
+  }
+  if (a.type === 'cube') {
+    const out = reduce(s.game, { type: 'cube', player: a.player });
     return out.ok ? { ...s, game: out.state } : s;
   }
   if (a.type === 'clearNotice') return s.notice?.id === a.id ? { ...s, notice: null } : s;
@@ -94,7 +99,6 @@ function useNoHover(): boolean {
   return noHover;
 }
 
-const CUBE_USES = 3;
 type Modal = 'cube' | 'rules' | 'restart' | null;
 
 export function LocalGame() {
@@ -102,7 +106,6 @@ export function LocalGame() {
   const [hovered, setHovered] = useState<number | null>(null);
   const [pending, setPending] = useState<number | null>(null); // touch: tapped on the board, popover awaiting confirm
   const [modal, setModal] = useState<Modal>(null);
-  const [cubeUses, setCubeUses] = useState<Record<Player, number>>({ 1: CUBE_USES, 2: CUBE_USES });
   const touch = useNoHover();
   // Bumped on every theme switch to remount the board, so no mark keeps a stale paint.
   const [themeKey, setThemeKey] = useState('');
@@ -181,14 +184,13 @@ export function LocalGame() {
   }, []);
 
   const openCube = (p: Player) => {
-    setCubeUses((u) => ({ ...u, [p]: u[p] - 1 }));
+    dispatch({ type: 'cube', player: p });
     setHovered(null);
     setModal('cube');
   };
   const closeModal = () => setModal(null);
   const restart = () => {
     dispatch({ type: 'restart' });
-    setCubeUses({ 1: CUBE_USES, 2: CUBE_USES });
     setPending(null);
     setHovered(null);
     setModal(null);
@@ -205,8 +207,8 @@ export function LocalGame() {
       declareLeft={MAX_STRIKES - game.strikes[p]}
       onDeclare={() => declare(p)}
       message={messageFor(p)}
-      cubeLeft={cubeUses[p]}
-      canCube={live && actor === p && cubeUses[p] > 0}
+      cubeLeft={game.cubeUses[p]}
+      canCube={live && actor === p && game.cubeUses[p] > 0}
       onCube={() => openCube(p)}
       end={endLabel(p)}
     />
