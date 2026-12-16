@@ -35,12 +35,12 @@ Not started. Do in order. Steps 1–2 belong to sub-phase 1i; steps 3–4 to Pha
 - [ ] The app decides whether the code exists and shows its own 404 screen (2e; for now any unknown path shows 404)
 
 ## 5. Supabase (Phase 2 step 2c)
-- [ ] Create a free account at supabase.com (no credit card). Use the personal GitHub account (`TimDuschenes`, log into it in the browser first) or a personal email, not the work account. The login is only for the dashboard; the site never uses it
-- [ ] Choose the Free plan on the organization Supabase creates
-- [ ] Create a project (e.g. `4dxo`) in the region closest to you and your players
-- [ ] Set the database password and save it in a password manager (never in the repo; Claude doesn't need it)
-- [ ] Authentication > Sign In / Providers: enable anonymous sign-ins (this is how players are identified, separate from your own login)
-- [ ] Set the site URL to `https://4DXO.com`
-- [ ] Store the project URL and anon key as repo variables; read them at build time
+- [x] Create a free account at supabase.com (no credit card). Use the personal GitHub account (`TimDuschenes`, log into it in the browser first) or a personal email, not the work account. The login is only for the dashboard; the site never uses it
+- [x] Choose the Free plan on the organization Supabase creates
+- [x] Create a project (e.g. `4dxo`) in the region closest to you and your players
+- [x] Set the database password and save it in a password manager (never in the repo; Claude doesn't need it)
+- [x] Authentication > Sign In / Providers: enable anonymous sign-ins (this is how players are identified, separate from your own login)
+- [x] Set the site URL to `https://4DXO.com`
+- [x] Store the project URL and anon key as repo variables; read them at build time
 - [ ] Never commit the `service_role` key (see step 1)
 - [ ] Note: free projects pause after about a week of inactivity
