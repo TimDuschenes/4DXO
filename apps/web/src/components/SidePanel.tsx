@@ -14,7 +14,6 @@ interface Props {
   player: Player;
   mark: Mark;
   active: boolean;
-  prompt: string;
   /** Present only on the chooser's side during a layer choice. */
   layerPick?: LayerPick;
   canDeclare: boolean;
@@ -32,10 +31,10 @@ interface Props {
 }
 
 /**
- * One player's compact block: label, View Cube, Declare victory, message and prompt,
+ * One player's bordered panel: label, View Cube, Declare victory and message,
  * then the layer picker (when in use). On game over a compact banner replaces everything below the label.
  */
-export function SidePanel({ player, mark, active, prompt, layerPick, canDeclare, declareLeft, onDeclare, message, cubeLeft, canCube, onCube, end }: Props) {
+export function SidePanel({ player, mark, active, layerPick, canDeclare, declareLeft, onDeclare, message, cubeLeft, canCube, onCube, end }: Props) {
   return (
     <aside className={`side p${player}${active ? ' active' : ''}`} aria-label={`Player ${player}`}>
       <div className="side-label">
@@ -54,9 +53,6 @@ export function SidePanel({ player, mark, active, prompt, layerPick, canDeclare,
           <DeclareButton enabled={canDeclare} left={declareLeft} onClick={onDeclare} />
           <div className="side-msg" role="status" aria-live="polite">
             {message}
-          </div>
-          <div className="side-prompt" aria-live="polite">
-            {active ? prompt : ''}
           </div>
           <div className="layer-slot">
             {layerPick && (

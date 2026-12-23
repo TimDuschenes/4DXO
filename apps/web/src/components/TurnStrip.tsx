@@ -6,6 +6,8 @@ export interface HistoryEntry {
   actor: Player;
   kind: StepKind;
   ref: string;
+  /** What happened, for the "Last turn" text: 'E8', 'L1' (chose layer 1), 'L1 ↑' (moved it). */
+  desc: string;
 }
 
 // More than fit: the 'after' area clips them, so the strip can never scroll past the present.

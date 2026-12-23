@@ -10,9 +10,10 @@ import { RestartModal } from './components/RestartModal';
 import { Link, navigate } from './router';
 import { RulesModal } from './components/RulesModal';
 import { SidePanel, type End } from './components/SidePanel';
-import { QuestionIcon, RotateCcwIcon, SkullIcon } from './components/Icons';
+import { ScrollTextIcon, QuestionIcon, RotateCcwIcon, SkullIcon } from './components/Icons';
 import { ThemeToggle } from './components/ThemeToggle';
 import { TurnStrip, type HistoryEntry } from './components/TurnStrip';
+import { TurnStatus } from './components/TurnStatus';
 
 /** Wrong-challenge pop-up, shown on the challenger's side. */
 interface Notice {
@@ -76,13 +77,16 @@ function uiReduce(s: UiState, a: UiAction): UiState {
   let out;
   if (a.type === 'place') {
     out = reduce(s.game, { type: 'place', player, cell: a.cell });
-    entry = { actor: player, kind: 'place', ref: cellRef(a.cell) };
+    entry = { actor: player, kind: 'place', ref: cellRef(a.cell), desc: cellRef(a.cell) };
   } else if (a.type === 'choose') {
     out = reduce(s.game, { type: 'choose', player, layer: a.layer });
-    entry = { actor: player, kind: 'choose', ref: String(a.layer + 1) };
+    entry = { actor: player, kind: 'choose', ref: String(a.layer + 1), desc: `L${a.layer + 1}` };
   } else {
     out = reduce(s.game, { type: 'move', player, dir: a.dir });
-    entry = { actor: player, kind: 'move', ref: ARROW[a.dir] };
+    entry = {
+      actor: player, kind: 'move', ref: ARROW[a.dir],
+      desc: `L${(s.game.chosen ?? 0) + 1} ${ARROW[a.dir]}`,
+    };
   }
   if (!out.ok) return s; // rejected (occupied, blocked...): state unchanged, nothing shifts
   return { ...s, game: out.state, history: [...s.history, entry], notice: null };
@@ -101,7 +105,7 @@ function useNoHover(): boolean {
   return noHover;
 }
 
-type Modal = 'cube' | 'rules' | 'restart' | 'home' | null;
+type Modal = 'cube' | 'rules' | 'history' | 'restart' | 'home' | null;
 
 export function LocalGame() {
   const [ui, dispatch] = useReducer(uiReduce, undefined, () => ({ game: newGame(), history: [], notice: null }));
@@ -203,7 +207,6 @@ export function LocalGame() {
       player={p}
       mark={markOf(p)}
       active={actor === p}
-      prompt={prompt}
       layerPick={choosing && actor === p ? { onHover: setHovered, onPick: choose } : undefined}
       canDeclare={live && !game.locked[p]}
       declareLeft={MAX_STRIKES - game.strikes[p]}
@@ -235,6 +238,9 @@ export function LocalGame() {
           </Link>
         </h1>
         <div className="corner-actions">
+          <button type="button" className="corner-btn" aria-label="Game history" title="Game history" onClick={() => setModal('history')}>
+            <ScrollTextIcon />
+          </button>
           <button type="button" className="corner-btn" aria-label="Rules" title="Rules" onClick={() => setModal('rules')}>
             <QuestionIcon />
           </button>
@@ -255,10 +261,8 @@ export function LocalGame() {
         </div>
       </header>
       <div className="stage">
-        <div className="stage-strip">
-          <TurnStrip history={ui.history} stepIndex={game.step} />
-        </div>
-        {/* Left side is Player 1, right side is Player 2. The prompt shows on the acting player's side. */}
+        <TurnStatus prompt={prompt} last={ui.history.at(-1) ?? null} live={live} stepIndex={game.step} />
+        {/* Left side is Player 1, right side is Player 2. */}
         {side(1)}
         <main className="stage-board">
           <Board
@@ -286,6 +290,13 @@ export function LocalGame() {
       </div>
       {modal === 'cube' && (
         <CubeView board={game.board} layers={game.layers} onClose={closeModal} />
+      )}
+      {modal === 'history' && (
+        <Dialog title="Game history" onClose={closeModal}>
+          <div className="history-modal">
+            <TurnStrip history={ui.history} stepIndex={game.step} />
+          </div>
+        </Dialog>
       )}
       {modal === 'rules' && <RulesModal onClose={closeModal} />}
       {modal === 'restart' && <RestartModal onConfirm={restart} onClose={closeModal} />}
