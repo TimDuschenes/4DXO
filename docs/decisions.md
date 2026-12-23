@@ -47,6 +47,7 @@
 | 2026-12-08 | MVP excludes: W-L record, "opponent away" marker, 7-game cap and "see more", notifications, cleanup job | Interview. Keep MVP small |
 | 2026-12-08 | Game codes: four hyphenated words from an off-the-shelf word-ID library (candidate: `human-id`; verify word list and licence before adopting), not a hand-built list; stored in a unique-key column with retry on collision; URL is 4DXO.com/[code]. Lives in the web app, not the engine | Original brief wanted four distinct words. Library words come from different word types, so they are distinct and read well aloud. Random so codes can't be guessed |
 | 2026-12-15 | Game codes use `human-id` (MIT; 200 adjectives, 300 nouns, 250 verbs, all a–z): two adjectives + noun + verb, ~3 billion codes, lists skimmed for offensive words (none) | 2b. Collisions handled by retrying on a unique-key error (`createWithUniqueCode`) |
+| 2026-12-23 | Creating an online game takes you straight to its page, which shows the link and Copy button while awaiting player 2 (the New game modal doesn't show the link). Opening a link as a non-member shows a "Join this game?" screen with a button rather than joining automatically. Creator is player 1 (X) and moves first | 2e. Link previews or an accidental open can't consume the second seat; the creator's view of the link is the same screen they return to later |
 
 ## Open questions
 None.

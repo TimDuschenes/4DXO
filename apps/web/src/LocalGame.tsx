@@ -5,7 +5,9 @@ import {
 } from '@4dxo/engine';
 import { Board } from './components/Board';
 import { CubeView } from './components/CubeView';
+import { Modal as Dialog } from './components/Modal';
 import { RestartModal } from './components/RestartModal';
+import { Link, navigate } from './router';
 import { RulesModal } from './components/RulesModal';
 import { SidePanel, type End } from './components/SidePanel';
 import { QuestionIcon, RotateCcwIcon, SkullIcon } from './components/Icons';
@@ -99,7 +101,7 @@ function useNoHover(): boolean {
   return noHover;
 }
 
-type Modal = 'cube' | 'rules' | 'restart' | null;
+type Modal = 'cube' | 'rules' | 'restart' | 'home' | null;
 
 export function LocalGame() {
   const [ui, dispatch] = useReducer(uiReduce, undefined, () => ({ game: newGame(), history: [], notice: null }));
@@ -217,7 +219,21 @@ export function LocalGame() {
   return (
     <div className="app">
       <header className="corner">
-        <h1>4DXO</h1>
+        <h1>
+          <Link
+            to="/"
+            className="corner-logo"
+            onClick={(e) => {
+              // Mid-game: ask first. A finished or untouched game has nothing to lose.
+              if (ui.history.length > 0 && !game.result) {
+                e.preventDefault();
+                setModal('home');
+              }
+            }}
+          >
+            4DXO
+          </Link>
+        </h1>
         <div className="corner-actions">
           <button type="button" className="corner-btn" aria-label="Rules" title="Rules" onClick={() => setModal('rules')}>
             <QuestionIcon />
@@ -273,6 +289,15 @@ export function LocalGame() {
       )}
       {modal === 'rules' && <RulesModal onClose={closeModal} />}
       {modal === 'restart' && <RestartModal onConfirm={restart} onClose={closeModal} />}
+      {modal === 'home' && (
+        <Dialog title="Return to home?" onClose={closeModal}>
+          <p>This will end your local game.</p>
+          <div className="modal-actions">
+            <button type="button" className="modal-btn" onClick={closeModal}>Cancel</button>
+            <button type="button" className="modal-btn primary" onClick={() => navigate('/')}>Return home</button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }
