@@ -57,7 +57,7 @@ describe('cube uses in game state', () => {
     expect(newGame().cubeUses).toEqual({ 1: CUBE_USES, 2: CUBE_USES });
   });
 
-  it('spends a use on the player\'s own turn without advancing the game', () => {
+  it('spends a use without advancing the game', () => {
     const s = newGame();
     const r = run(s, { type: 'cube', player: 1 });
     expect(r.cubeUses).toEqual({ 1: CUBE_USES - 1, 2: CUBE_USES });
@@ -65,9 +65,9 @@ describe('cube uses in game state', () => {
     expect(r.board).toEqual(s.board);
   });
 
-  it('is rejected out of turn and when uses run out', () => {
+  it('is allowed out of turn, and rejected when uses run out', () => {
     let s = newGame();
-    expect(reduce(s, { type: 'cube', player: 2 })).toEqual({ ok: false, reason: 'wrong-player' });
+    expect(reduce(s, { type: 'cube', player: 2 }).ok).toBe(true);
     for (let i = 0; i < CUBE_USES; i++) s = run(s, { type: 'cube', player: 1 });
     expect(reduce(s, { type: 'cube', player: 1 })).toEqual({ ok: false, reason: 'no-cube-uses' });
   });

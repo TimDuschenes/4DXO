@@ -151,9 +151,8 @@ export function reduce(s: GameState, a: Action): Outcome {
   if (a.type === 'declare') return declare(s, a.player);
   if (s.result) return no('game-over');
 
-  // Cube view: spends a use on the player's own turn, whatever the step. Does not advance the game.
+  // Cube view: either player, any time the game is live; spends one of their uses. Does not advance the game.
   if (a.type === 'cube') {
-    if (a.player !== currentStep(s).actor) return no('wrong-player');
     if (s.cubeUses[a.player] <= 0) return no('no-cube-uses');
     return ok({ ...s, cubeUses: { ...s.cubeUses, [a.player]: s.cubeUses[a.player] - 1 } });
   }

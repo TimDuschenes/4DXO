@@ -24,7 +24,7 @@ interface Props {
 }
 
 /**
- * One player's bordered panel: label, View Cube, Declare victory and message.
+ * One player's bordered panel: label, View cube, Declare victory and message.
  * On game over a compact banner replaces everything below the label.
  */
 export function SidePanel({ player, mark, active, canDeclare, declareLeft, onDeclare, message, cubeLeft, canCube, onCube, end }: Props) {
@@ -40,7 +40,7 @@ export function SidePanel({ player, mark, active, canDeclare, declareLeft, onDec
       ) : (
         <>
           <button type="button" className="cmd-btn" disabled={!canCube} onClick={onCube}>
-            <span>View Cube</span>
+            <span>View cube</span>
             <span className="cmd-left">{cubeLeft} left</span>
           </button>
           <DeclareButton enabled={canDeclare} left={declareLeft} onClick={onDeclare} />

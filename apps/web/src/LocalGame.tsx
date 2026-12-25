@@ -212,7 +212,7 @@ export function LocalGame() {
       onDeclare={() => declare(p)}
       message={messageFor(p)}
       cubeLeft={game.cubeUses[p]}
-      canCube={live && actor === p && game.cubeUses[p] > 0}
+      canCube={live && game.cubeUses[p] > 0}
       onCube={() => openCube(p)}
       end={endLabel(p)}
     />
