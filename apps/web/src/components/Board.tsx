@@ -3,7 +3,6 @@ import { CheckIcon, ChevronRightIcon, FlipLeftRightIcon, FlipTopBottomIcon, Rota
 import { GRID_SIZE, LAYER_SIZE, legalDirections, orientCell, orientOf, type Board as BoardState, type Direction, type GridCell, type LayerMove, type Layers, type Mark, type Transform } from '@4dxo/engine';
 
 const COLS = 'ABCDEFGHIJK'.split('');
-const ROWS = Array.from({ length: GRID_SIZE }, (_, i) => i + 1);
 const CELLS = Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, i) => i);
 const pct = (n: number) => `${(n / GRID_SIZE) * 100}%`;
 
@@ -71,17 +70,6 @@ function tagStyle(l: Layers[number]): React.CSSProperties {
 export function Board({ board, layers, ghost, onPlace, selectable, highlight, arrowsFor, onLayerClick, onLayerHover, pending, onConfirm, onCancel, hard, onMove, winCells, oldCells, ended }: Props) {
   return (
     <div className="board">
-      <div className="board-corner" />
-      <div className="board-cols" aria-hidden="true">
-        {COLS.map((c) => (
-          <span key={c}>{c}</span>
-        ))}
-      </div>
-      <div className="board-rows" aria-hidden="true">
-        {ROWS.map((r) => (
-          <span key={r}>{r}</span>
-        ))}
-      </div>
       <div
         className={`board-field${ghost ? ' can-place' : ''}${ended ? ' ended' : ''}`}
         role="grid"
@@ -102,6 +90,8 @@ export function Board({ board, layers, ghost, onPlace, selectable, highlight, ar
               aria-label={`${COLS[col]}${row + 1}${mark ? ` ${mark}` : ''}`}
               onClick={() => onPlace({ col, row })}
             >
+              {row === 0 && <span className="cell-col" aria-hidden="true">{COLS[col]}</span>}
+              {col === 0 && <span className="cell-row" aria-hidden="true">{row + 1}</span>}
               {mark ? <MarkGlyph mark={mark} /> : ghost ? <MarkGlyph mark={ghost} className="ghost" /> : null}
             </button>
           );

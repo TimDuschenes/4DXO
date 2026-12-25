@@ -2,11 +2,6 @@ import type { Mark, Player } from '@4dxo/engine';
 import { MarkGlyph } from './MarkGlyph';
 import { DeclareButton } from './DeclareButton';
 
-export interface LayerPick {
-  onHover: (layer: number | null) => void;
-  onPick: (layer: number) => void;
-}
-
 export type EndLabel = 'WIN' | 'LOSS' | 'DRAW';
 export interface End { label: EndLabel; forfeit: boolean }
 
@@ -14,8 +9,6 @@ interface Props {
   player: Player;
   mark: Mark;
   active: boolean;
-  /** Present only on the chooser's side during a layer choice. */
-  layerPick?: LayerPick;
   canDeclare: boolean;
   /** Declarations remaining before forfeit. */
   declareLeft: number;
@@ -31,10 +24,10 @@ interface Props {
 }
 
 /**
- * One player's bordered panel: label, View Cube, Declare victory and message,
- * then the layer picker (when in use). On game over a compact banner replaces everything below the label.
+ * One player's bordered panel: label, View Cube, Declare victory and message.
+ * On game over a compact banner replaces everything below the label.
  */
-export function SidePanel({ player, mark, active, layerPick, canDeclare, declareLeft, onDeclare, message, cubeLeft, canCube, onCube, end }: Props) {
+export function SidePanel({ player, mark, active, canDeclare, declareLeft, onDeclare, message, cubeLeft, canCube, onCube, end }: Props) {
   return (
     <aside className={`side p${player}${active ? ' active' : ''}`} aria-label={`Player ${player}`}>
       <div className="side-label">
@@ -53,25 +46,6 @@ export function SidePanel({ player, mark, active, layerPick, canDeclare, declare
           <DeclareButton enabled={canDeclare} left={declareLeft} onClick={onDeclare} />
           <div className="side-msg" role="status" aria-live="polite">
             {message}
-          </div>
-          <div className="layer-slot">
-            {layerPick && (
-              <div className="layer-picks" onMouseLeave={() => layerPick.onHover(null)}>
-                {[0, 1, 2, 3].map((i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="layer-pick"
-                    style={{ ['--layer-color' as string]: `var(--layer-${i + 1})` }}
-                    aria-label={`Layer ${i + 1}`}
-                    onMouseEnter={() => layerPick.onHover(i)}
-                    onClick={() => layerPick.onPick(i)}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </>
       )}

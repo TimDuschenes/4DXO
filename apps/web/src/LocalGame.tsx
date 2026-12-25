@@ -10,10 +10,10 @@ import { RestartModal } from './components/RestartModal';
 import { Link, navigate } from './router';
 import { RulesModal } from './components/RulesModal';
 import { SidePanel, type End } from './components/SidePanel';
-import { ScrollTextIcon, QuestionIcon, RotateCcwIcon, SkullIcon } from './components/Icons';
+import { QuestionIcon, RotateCcwIcon, SkullIcon } from './components/Icons';
 import { ThemeToggle } from './components/ThemeToggle';
-import { TurnStrip, type HistoryEntry } from './components/TurnStrip';
-import { TurnStatus } from './components/TurnStatus';
+import { Timeline, type HistoryEntry } from './components/Timeline';
+import { LayerPicks } from './components/LayerPicks';
 
 /** Wrong-challenge pop-up, shown on the challenger's side. */
 interface Notice {
@@ -105,7 +105,7 @@ function useNoHover(): boolean {
   return noHover;
 }
 
-type Modal = 'cube' | 'rules' | 'history' | 'restart' | 'home' | null;
+type Modal = 'cube' | 'rules' | 'restart' | 'home' | null;
 
 export function LocalGame() {
   const [ui, dispatch] = useReducer(uiReduce, undefined, () => ({ game: newGame(), history: [], notice: null }));
@@ -148,7 +148,7 @@ export function LocalGame() {
   const prompt = !live
     ? 'Game over'
     : step.kind === 'place' ? `${markOf(actor)} to place a mark`
-    : step.kind === 'choose' ? `${markOf(actor)} to choose a layer`
+    : step.kind === 'choose' ? `${markOf(actor)} to select a layer:`
     : `${markOf(actor)} to move layer ${(game.chosen ?? 0) + 1}`;
 
   const choose = (layer: number) => {
@@ -207,7 +207,6 @@ export function LocalGame() {
       player={p}
       mark={markOf(p)}
       active={actor === p}
-      layerPick={choosing && actor === p ? { onHover: setHovered, onPick: choose } : undefined}
       canDeclare={live && !game.locked[p]}
       declareLeft={MAX_STRIKES - game.strikes[p]}
       onDeclare={() => declare(p)}
@@ -238,9 +237,6 @@ export function LocalGame() {
           </Link>
         </h1>
         <div className="corner-actions">
-          <button type="button" className="corner-btn" aria-label="Game history" title="Game history" onClick={() => setModal('history')}>
-            <ScrollTextIcon />
-          </button>
           <button type="button" className="corner-btn" aria-label="Rules" title="Rules" onClick={() => setModal('rules')}>
             <QuestionIcon />
           </button>
@@ -261,7 +257,6 @@ export function LocalGame() {
         </div>
       </header>
       <div className="stage">
-        <TurnStatus prompt={prompt} last={ui.history.at(-1) ?? null} live={live} stepIndex={game.step} />
         {/* Left side is Player 1, right side is Player 2. */}
         {side(1)}
         <main className="stage-board">
@@ -285,18 +280,15 @@ export function LocalGame() {
             oldCells={oldCells}
             ended={r?.type === 'win'}
           />
+          <Timeline history={ui.history} stepIndex={game.step} live={live}>
+            {prompt}
+            {choosing && <LayerPicks onHover={setHovered} onPick={choose} />}
+          </Timeline>
         </main>
         {side(2)}
       </div>
       {modal === 'cube' && (
         <CubeView board={game.board} layers={game.layers} onClose={closeModal} />
-      )}
-      {modal === 'history' && (
-        <Dialog title="Game history" onClose={closeModal}>
-          <div className="history-modal">
-            <TurnStrip history={ui.history} stepIndex={game.step} />
-          </div>
-        </Dialog>
       )}
       {modal === 'rules' && <RulesModal onClose={closeModal} />}
       {modal === 'restart' && <RestartModal onConfirm={restart} onClose={closeModal} />}
