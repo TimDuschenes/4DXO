@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import {
-  MAX_STRIKES, cellRef, currentStep, lineGridCells, markOf, newGame, reduce,
+  MAX_STRIKES, currentStep, lineGridCells, markOf, newGame, reduce,
   type GameState, type GridCell, type LayerMove, type Player,
 } from '@4dxo/engine';
 import { Board } from './components/Board';
@@ -14,6 +14,8 @@ import { QuestionIcon, RotateCcwIcon, SkullIcon } from './components/Icons';
 import { ThemeToggle } from './components/ThemeToggle';
 import { Timeline, type HistoryEntry } from './components/Timeline';
 import { LayerPicks } from './components/LayerPicks';
+import { historyEntry } from './historyEntry';
+import { useNoHover } from './useNoHover';
 
 /** Wrong-challenge pop-up, shown on the challenger's side. */
 interface Notice {
@@ -38,12 +40,6 @@ type UiAction =
   | { type: 'declare'; player: Player; at: number }
   | { type: 'clearNotice'; id: number }
   | { type: 'restart' };
-
-// \uFE0E keeps the two-way arrows as text glyphs rather than emoji.
-const ARROW: Record<LayerMove, string> = {
-  up: '↑', down: '↓', left: '←', right: '→',
-  rotcw: '↻', rotccw: '↺', flipx: '↔\uFE0E', flipy: '↕\uFE0E',
-};
 
 function uiReduce(s: UiState, a: UiAction): UiState {
   if (a.type === 'restart') return { game: newGame(s.game.hard), history: [], notice: null };
@@ -73,36 +69,10 @@ function uiReduce(s: UiState, a: UiAction): UiState {
   const step = currentStep(s.game);
   if (a.type !== step.kind) return s;
   const player = step.actor;
-  let entry: HistoryEntry;
-  let out;
-  if (a.type === 'place') {
-    out = reduce(s.game, { type: 'place', player, cell: a.cell });
-    entry = { actor: player, kind: 'place', ref: cellRef(a.cell), desc: cellRef(a.cell) };
-  } else if (a.type === 'choose') {
-    out = reduce(s.game, { type: 'choose', player, layer: a.layer });
-    entry = { actor: player, kind: 'choose', ref: String(a.layer + 1), desc: `L${a.layer + 1}` };
-  } else {
-    out = reduce(s.game, { type: 'move', player, dir: a.dir });
-    entry = {
-      actor: player, kind: 'move', ref: ARROW[a.dir],
-      desc: `L${(s.game.chosen ?? 0) + 1} ${ARROW[a.dir]}`,
-    };
-  }
+  const out = reduce(s.game, { ...a, player });
   if (!out.ok) return s; // rejected (occupied, blocked...): state unchanged, nothing shifts
+  const entry = historyEntry(s.game, a, player);
   return { ...s, game: out.state, history: [...s.history, entry], notice: null };
-}
-
-/** Touch devices (no hover): nothing previews the layer under the finger, so picking needs a confirm. */
-const NO_HOVER = '(hover: none)';
-function useNoHover(): boolean {
-  const [noHover, setNoHover] = useState(() => window.matchMedia(NO_HOVER).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(NO_HOVER);
-    const on = () => setNoHover(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return noHover;
 }
 
 type Modal = 'cube' | 'rules' | 'restart' | 'home' | null;

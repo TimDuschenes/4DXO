@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { markOf } from '@4dxo/engine';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from './components/Modal';
 import { cancelGame, fetchGame, fetchNames, GameError, joinGame, lookupGame, watchGame, type GameRow } from './games';
+import { OnlineBoard } from './OnlineBoard';
 import { Page } from './pages';
 import { usePlayer } from './player';
 import { Link, navigate } from './router';
@@ -55,13 +55,39 @@ export function OnlineGame({ code }: { code: string }) {
     return () => document.removeEventListener('visibilitychange', on);
   }, [load]);
 
-  // Live updates while the game is open (the creator sees the join; either player sees a cancel).
+  // Live updates while the game is open: the creator sees the join, either player sees a cancel,
+  // and every move arrives as the new row itself (no refetch).
   const gameId = view.kind === 'member' ? view.game.id : null;
-  const live = view.kind === 'member' && (view.game.status === 'awaiting' || view.game.status === 'active');
+  const live = view.kind === 'member' && view.game.status !== 'cancelled';
+  const names = view.kind === 'member' ? view.names : null;
+  const namesRef = useRef(names);
+  namesRef.current = names;
   useEffect(() => {
     if (!gameId || !live) return;
-    return watchGame(gameId, () => void load(true));
+    return watchGame(
+      gameId,
+      (row) =>
+        setView((v) => {
+          if (v.kind !== 'member') return v;
+          // Someone joined (we do not have their name yet) or an update was missed: refetch everything.
+          if ((row.opponent_id && !namesRef.current?.[row.opponent_id]) || row.step > v.game.step + 1) {
+            void load(true);
+            return v;
+          }
+          // The payload leaves out big unchanged columns, so lay it over what we have.
+          const merged = { ...v.game, ...row };
+          return row.step > v.game.step || row.status !== v.game.status ? { ...v, game: merged } : v;
+        }),
+      // After the connection (re)opens, catch up on anything missed.
+      (s) => s === 'live' && void load(true),
+    );
   }, [gameId, live, load]);
+
+  // Show a row now (our own write, before the database answers).
+  const showRow = useCallback(
+    (game: GameRow) => setView((v) => (v.kind === 'member' ? { ...v, game } : v)),
+    [],
+  );
 
   const join = async () => {
     setJoining(true);
@@ -118,14 +144,18 @@ export function OnlineGame({ code }: { code: string }) {
         </Page>
       );
     case 'member':
-      return <MemberView game={view.game} names={view.names} />;
+      return <MemberView game={view.game} names={view.names} onRow={showRow} onRefetch={() => void load(true)} />;
   }
 }
 
-function MemberView({ game, names }: { game: GameRow; names: Record<string, string> }) {
-  const me = usePlayer();
-  const iAmCreator = game.creator_id === me.id;
+interface MemberProps {
+  game: GameRow;
+  names: Record<string, string>;
+  onRow: (row: GameRow) => void;
+  onRefetch: () => void;
+}
 
+function MemberView({ game, names, onRow, onRefetch }: MemberProps) {
   // A cancelled game vanishes for its creator at once.
   useEffect(() => {
     if (game.status === 'cancelled') navigate('/');
@@ -133,17 +163,7 @@ function MemberView({ game, names }: { game: GameRow; names: Record<string, stri
 
   if (game.status === 'cancelled') return null;
   if (game.status === 'awaiting') return <Awaiting game={game} />;
-
-  const opponent = names[iAmCreator ? (game.opponent_id ?? '') : game.creator_id] ?? 'your opponent';
-  return (
-    <Page title="Game">
-      <p>
-        You are playing <strong>{opponent}</strong>. You are <strong>{markOf(iAmCreator ? 1 : 2)}</strong>.
-      </p>
-      <p>The playable board arrives in the next step.</p>
-      <Link to="/" className="page-btn">Back to Home</Link>
-    </Page>
-  );
+  return <OnlineBoard game={game} names={names} onRow={onRow} onRefetch={onRefetch} />;
 }
 
 function Awaiting({ game }: { game: GameRow }) {

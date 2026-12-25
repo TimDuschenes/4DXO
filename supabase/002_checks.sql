@@ -1,4 +1,4 @@
--- 4DXO database checks (Phase 2c). Run AFTER 001_setup.sql.
+-- 4DXO database checks (Phase 2c). Run AFTER 001_setup.sql and 003_moves.sql.
 -- Paste all into the SQL Editor and Run. It will report an "error" -- that is
 -- intentional: the report is the error message, and raising an error also
 -- rolls back every test row, so nothing is left behind and you can re-run freely.
@@ -171,7 +171,7 @@ begin
   exception when others then
     out := out || case when sqlerrm like '%stale_step%' then 'PASS ' else 'FAIL ' end || E' stale step number refused [' || sqlerrm || E']\n';
   end;
-  n := public.make_move(g1, 1, '{"n":2}'::jsonb, a);
+  n := public.make_move(g1, 1, '{"n":2}'::jsonb, a, null, null, '{"ref":"E8"}'::jsonb);   -- needs 003_moves.sql
   out := out || case when n = 2 then 'PASS ' else 'FAIL ' end || E' B moves with the right step (new step: ' || n || E')\n';
 
   -- ===== declarations: not the mover (A's turn), still allowed =====
@@ -186,6 +186,9 @@ begin
   reset role;
   select to_move_id = a into strict ok from public.games where id = g1;  -- as owner, bypasses RLS
   out := out || case when ok then 'PASS ' else 'FAIL ' end || E' declaring did not change whose turn it is\n';
+  -- (needs 003_moves.sql) only the move that carried an entry is logged; the entry-less move and declaration add nothing
+  select jsonb_array_length(moves) = 1 and moves->0->>'ref' = 'E8' into strict ok from public.games where id = g1;
+  out := out || case when ok then 'PASS ' else 'FAIL ' end || E' move log holds exactly the one logged move\n';
 
   -- ===== cancel =====
   perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', b), true);

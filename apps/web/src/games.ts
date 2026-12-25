@@ -1,5 +1,6 @@
 import { newGame, type GameState } from '@4dxo/engine';
 import { CodeCollisionError, createWithUniqueCode } from './gameCode';
+import type { HistoryEntry } from './components/Timeline';
 import { getSupabase } from './supabase';
 
 export type GameStatus = 'awaiting' | 'active' | 'finished' | 'cancelled';
@@ -12,6 +13,8 @@ export interface GameRow {
   opponent_id: string | null;
   status: GameStatus;
   state: GameState;
+  /** Plays so far, for the Timeline. */
+  moves: HistoryEntry[];
   step: number;
   to_move_id: string | null;
   winner_id: string | null;
@@ -86,12 +89,49 @@ export async function fetchNames(ids: string[]): Promise<Record<string, string>>
   return Object.fromEntries(((data ?? []) as { id: string; name: string }[]).map((p) => [p.id, p.name]));
 }
 
-/** Call `onChange` whenever this game's row changes. Returns an unsubscribe function. */
-export function watchGame(id: string, onChange: () => void): () => void {
+/** Make a play (your turn only). Throws GameError('stale_step' | 'not_your_turn' | 'not_active' | ...). */
+export async function makeMove(args: Record<string, unknown>): Promise<void> {
+  const { error } = await getSupabase().rpc('make_move', args);
+  if (error) fail(error);
+}
+
+/** Declare victory, view the cube or agree a draw: allowed on either player's turn. */
+export async function submitDeclaration(args: Record<string, unknown>): Promise<void> {
+  const { error } = await getSupabase().rpc('submit_declaration', args);
+  if (error) fail(error);
+}
+
+/** Give up: the other player wins. */
+export async function forfeitGame(id: string): Promise<void> {
+  const { error } = await getSupabase().rpc('forfeit_game', { p_game: id });
+  if (error) fail(error);
+}
+
+/** "I have opened this finished game": clears your notice. */
+export async function markSeen(id: string): Promise<void> {
+  const { error } = await getSupabase().rpc('mark_seen', { p_game: id });
+  if (error) fail(error);
+}
+
+export type WatchStatus = 'live' | 'down';
+
+/**
+ * Call `onRow` with the new row whenever this game changes (any status), and `onStatus` as the
+ * connection comes and goes: refetch on 'live' to catch anything missed while it was down.
+ * Returns an unsubscribe function.
+ */
+export function watchGame(id: string, onRow: (row: GameRow) => void, onStatus?: (s: WatchStatus) => void): () => void {
   const db = getSupabase();
   const channel = db
     .channel(`game-${id}`)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${id}` }, onChange)
-    .subscribe();
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${id}` },
+      (payload) => onRow(payload.new as GameRow),
+    )
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') onStatus?.('live');
+      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') onStatus?.('down');
+    });
   return () => void db.removeChannel(channel);
 }
